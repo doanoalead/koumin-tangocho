@@ -153,7 +153,7 @@
 <div class="wrap">
   <header>
     <h1>公民 語句補充 単語帳</h1>
-    <p>第3章 公3-1-1〜公3-2-8 のスライドの ①② の語句</p>
+    <p>第4章 公4-1-1〜公4-3-2 のスライドの ①② の語句</p>
   </header>
 
   <div class="tabs" role="tablist">
@@ -172,7 +172,6 @@
       <div class="chips" id="kindChips">
         <span class="chip" data-kind="num" aria-pressed="true">①②…の語句</span>
         <span class="chip" data-kind="key" aria-pressed="false">番号なしの赤字語句</span>
-        <span class="chip" data-kind="fig" aria-pressed="false">三権分立の図（補足）</span>
       </div>
       <div class="group-label">オプション</div>
       <div class="chips">
@@ -191,7 +190,7 @@
 </div>
 
 <!-- data.js を更新したら v= の数字も上げる（古い data.js がキャッシュから読まれるのを防ぐ） -->
-<script src="data.js?v=3"></script>
+<script src="data.js?v=4"></script>
 <script>
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
@@ -208,12 +207,14 @@
   const saved = store.get("koumin-settings", {});
   const state = {
     mode: saved.mode || "card",
-    lessons: new Set(saved.lessons || LESSONS.map(l => l.id)),
+    // 保存された単元が今のデータにない（章を入れ替えた）ときは全単元を選ぶ
+    lessons: new Set((saved.lessons || []).filter(id => lessonOf[id])),
     kinds: new Set(saved.kinds || ["num"]),
     shuffle: saved.shuffle ?? true,
     weak: saved.weak ?? false,
     redsheet: saved.redsheet ?? false,
   };
+  if (!state.lessons.size) state.lessons = new Set(LESSONS.map(l => l.id));
   const saveSettings = () => store.set("koumin-settings", {
     mode: state.mode, lessons: [...state.lessons], kinds: [...state.kinds],
     shuffle: state.shuffle, weak: state.weak, redsheet: state.redsheet,
@@ -232,7 +233,7 @@
   // ---- 判定用の正規化：全角半角・カタカナ/ひらがな・空白・記号の違いは無視
   const norm = s => s.normalize("NFKC").toLowerCase()
     .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
-    .replace(/[\s・･「」『』()（）、。,.]/g, "");
+    .replace(/[\s・･「」『』()（）、。,.=/]/g, "");
   const accepted = c => {
     const out = new Set();
     const add = s => {
