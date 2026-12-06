@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>公民 語句補充 単語帳</title>
+<title>社会 語句補充 単語帳</title>
 <meta name="description" content="公民 第3章（民主政治・選挙・国会・内閣・裁判・三権分立）の語句補充を練習する単語帳">
 <style>
   :root {
@@ -73,6 +73,9 @@
   }
   .chip[aria-pressed="true"] { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .chip small { opacity: .75; margin-left: 4px; }
+  .chip.none { opacity: .45; }
+  .subj-head { font-size: .85rem; font-weight: 600; margin: 10px 0 6px; display: flex; justify-content: space-between; align-items: center; }
+  .subj-head button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: .8rem; padding: 2px 4px; }
 
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); }
   .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .82rem; color: var(--muted); margin-bottom: 10px; }
@@ -152,8 +155,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>公民 語句補充 単語帳</h1>
-    <p>第4章 公4-1-1〜公4-3-2 のスライドの ①② の語句</p>
+    <h1>社会 語句補充 単語帳</h1>
+    <p>公民 第4章・歴史 第8章 のスライドの ①② の語句</p>
   </header>
 
   <div class="tabs" role="tablist">
@@ -167,7 +170,7 @@
     <summary><span>出題範囲・設定</span><span class="count" id="poolCount"></span></summary>
     <div class="settings-body">
       <div class="group-label">単元 <span><button data-all="1">すべて</button><button data-all="0">解除</button></span></div>
-      <div class="chips" id="lessonChips"></div>
+      <div id="lessonChips"></div>
       <div class="group-label">出題する語句</div>
       <div class="chips" id="kindChips">
         <span class="chip" data-kind="num" aria-pressed="true">①②…の語句</span>
@@ -190,7 +193,7 @@
 </div>
 
 <!-- data.js を更新したら v= の数字も上げる（古い data.js がキャッシュから読まれるのを防ぐ） -->
-<script src="data.js?v=4"></script>
+<script src="data.js?v=5"></script>
 <script>
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
@@ -205,10 +208,14 @@
   };
   let stats = store.get("koumin-stats", {});
   const saved = store.get("koumin-settings", {});
+  // 前回まで無かった単元（あとから追加した章）は最初から選んでおく
+  const known = new Set(saved.known || saved.lessons || []);
   const state = {
     mode: saved.mode || "card",
-    // 保存された単元が今のデータにない（章を入れ替えた）ときは全単元を選ぶ
-    lessons: new Set((saved.lessons || []).filter(id => lessonOf[id])),
+    lessons: new Set([
+      ...(saved.lessons || []).filter(id => lessonOf[id]),
+      ...LESSONS.map(l => l.id).filter(id => !known.has(id)),
+    ]),
     kinds: new Set(saved.kinds || ["num"]),
     shuffle: saved.shuffle ?? true,
     weak: saved.weak ?? false,
@@ -216,7 +223,7 @@
   };
   if (!state.lessons.size) state.lessons = new Set(LESSONS.map(l => l.id));
   const saveSettings = () => store.set("koumin-settings", {
-    mode: state.mode, lessons: [...state.lessons], kinds: [...state.kinds],
+    mode: state.mode, lessons: [...state.lessons], known: LESSONS.map(l => l.id), kinds: [...state.kinds],
     shuffle: state.shuffle, weak: state.weak, redsheet: state.redsheet,
   });
   const isWeak = c => { const s = stats[c.id]; return !!s && (s.last === 0 || s.ng > s.ok); };
@@ -233,6 +240,8 @@
   // ---- 判定用の正規化：全角半角・カタカナ/ひらがな・空白・記号の違いは無視
   const norm = s => s.normalize("NFKC").toLowerCase()
     .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+    .replace(/ゔ([ぁぃぇぉ]?)/g, (_, v) => ({ "ぁ": "ば", "ぃ": "び", "ぇ": "べ", "ぉ": "ぼ" }[v] || "ぶ"))
+    .replace(/[ゕゖ]/g, "か")
     .replace(/[\s・･「」『』()（）、。,.=/]/g, "");
   const accepted = c => {
     const out = new Set();
@@ -249,20 +258,28 @@
     const blank = `<span class="blank${shown ? " shown" : ""}">${shown ? esc(c.a) : esc(c.k === "num" ? c.n : "　")}</span>`;
     return esc(c.q).replace("{}", blank);
   };
+  const code = id => lessonOf[id].pre + id;
   const metaHtml = (c, i, total) => {
     const l = lessonOf[c.l];
     const kindTag = c.k === "key" ? `<span class="tag key">赤字語句</span>` : c.k === "fig" ? `<span class="tag key">図（補足）</span>` : "";
-    return `<div class="meta"><span><span class="tag">公${esc(c.l)}</span> ${esc(l.title)} ${kindTag}</span><span>${i + 1} / ${total}</span></div>
+    return `<div class="meta"><span><span class="tag">${esc(code(c.l))}</span> ${esc(l.title)} ${kindTag}</span><span>${i + 1} / ${total}</span></div>
       <div class="progress"><div style="width:${(i / total) * 100}%"></div></div>`;
   };
 
   // ---- 設定UI
   const lessonChips = $("#lessonChips");
-  lessonChips.innerHTML = LESSONS.map(l =>
-    `<span class="chip" data-lesson="${l.id}" title="${esc(l.title)}">${l.id}<small>${esc(l.title)}</small></span>`
-  ).join("");
+  const subjects = [...new Set(LESSONS.map(l => l.subj))];
+  lessonChips.innerHTML = subjects.map(s => `
+    <div class="subj-head">${esc(s)}<span><button data-subj="${esc(s)}" data-on="1">すべて</button><button data-subj="${esc(s)}" data-on="0">解除</button></span></div>
+    <div class="chips">${LESSONS.filter(l => l.subj === s).map(l =>
+      `<span class="chip" data-lesson="${l.id}" title="${esc(l.title)}">${esc(code(l.id))}<small>${esc(l.title)}</small></span>`
+    ).join("")}</div>`).join("");
   const syncSettingsUI = () => {
-    lessonChips.querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", state.lessons.has(ch.dataset.lesson)));
+    lessonChips.querySelectorAll(".chip").forEach(ch => {
+      ch.setAttribute("aria-pressed", state.lessons.has(ch.dataset.lesson));
+      // 今の「出題する語句」の設定では1語も出ない単元はうすく表示
+      ch.classList.toggle("none", !CARDS.some(c => c.l === ch.dataset.lesson && state.kinds.has(c.k)));
+    });
     $("#kindChips").querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", state.kinds.has(ch.dataset.kind)));
     $("#optShuffle").setAttribute("aria-pressed", state.shuffle);
     $("#optWeak").setAttribute("aria-pressed", state.weak);
@@ -271,6 +288,11 @@
   };
   const changed = () => { saveSettings(); syncSettingsUI(); start(); };
   lessonChips.addEventListener("click", e => {
+    const sb = e.target.closest("[data-subj]");
+    if (sb) {
+      LESSONS.filter(l => l.subj === sb.dataset.subj).forEach(l => sb.dataset.on === "1" ? state.lessons.add(l.id) : state.lessons.delete(l.id));
+      return changed();
+    }
     const ch = e.target.closest(".chip"); if (!ch) return;
     const id = ch.dataset.lesson;
     state.lessons.has(id) ? state.lessons.delete(id) : state.lessons.add(id);
@@ -452,7 +474,7 @@
     main.innerHTML = `<div class="panel result">
       <div>おつかれさま！</div>
       <div class="big">${ok} / ${s.results.length}</div>
-      ${wrong.length ? `<p>まだの語句</p><ul>${wrong.map(c => `<li><b>${esc(c.a)}</b>（公${esc(c.l)} ${esc(c.n)}）</li>`).join("")}</ul>` : `<p>全部できました 🎉</p>`}
+      ${wrong.length ? `<p>まだの語句</p><ul>${wrong.map(c => `<li><b>${esc(c.a)}</b>（${esc(code(c.l))} ${esc(c.n)}）</li>`).join("")}</ul>` : `<p>全部できました 🎉</p>`}
       <div class="actions">
         ${wrong.length ? `<button class="btn ng" id="again">まだの語句だけもう一度</button>` : ""}
         <button class="btn primary" id="restart">最初からもう一度</button>
@@ -469,7 +491,7 @@
     if (!cards.length) { main.innerHTML = emptyHtml(); return; }
     const blocks = LESSONS.filter(l => cards.some(c => c.l === l.id)).map(l => `
       <section class="lesson-block">
-        <h2>公${esc(l.id)} ${esc(l.title)}<span>${esc(l.sub)}</span></h2>
+        <h2>${esc(code(l.id))} ${esc(l.title)}<span>${esc(l.sub)}</span></h2>
         ${cards.filter(c => c.l === l.id).map(c => `
           <div class="row">
             <div class="num">${esc(c.n)}</div>
