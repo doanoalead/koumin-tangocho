@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>社会 語句補充 単語帳</title>
-<meta name="description" content="公民 第3章（民主政治・選挙・国会・内閣・裁判・三権分立）の語句補充を練習する単語帳">
+<title>テスト対策 語句補充 単語帳</title>
+<meta name="description" content="社会（公民・歴史）と保健体育（バレーボール・アルティメット）の語句補充を練習する単語帳">
 <style>
   :root {
     --bg: #f6f5f1;
@@ -74,8 +74,24 @@
   .chip[aria-pressed="true"] { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .chip small { opacity: .75; margin-left: 4px; }
   .chip.none { opacity: .45; }
-  .subj-head { font-size: .85rem; font-weight: 600; margin: 10px 0 6px; display: flex; justify-content: space-between; align-items: center; }
-  .subj-head button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: .8rem; padding: 2px 4px; }
+  /* 教科 > 科目 > 項目 のツリー */
+  .tree { border-top: 1px solid var(--border); }
+  .tree > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 2px; }
+  .tree > summary::-webkit-details-marker { display: none; }
+  .tree > summary::before { content: "▸"; color: var(--muted); width: .8em; transition: transform .15s; }
+  .tree[open] > summary::before { transform: rotate(90deg); }
+  .tree.cat > summary { font-weight: 700; }
+  .tree.subj { margin-left: 1.3em; }
+  .tree.subj > summary { font-weight: 600; font-size: .92rem; }
+  .tree .chips { margin: 0 0 10px 2.6em; }
+  .tree .cnt { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .8rem; }
+  .tri {
+    width: 1.25em; height: 1.25em; flex: 0 0 auto; border: 1.5px solid var(--border); border-radius: 5px; background: var(--surface);
+    padding: 0; cursor: pointer; display: inline-grid; place-items: center; font-size: .8rem; line-height: 1; color: #fff; font-weight: 700;
+  }
+  .tri[data-st="all"], .tri[data-st="some"] { background: var(--accent); border-color: var(--accent); }
+  .tri[data-st="all"]::after { content: "✓"; }
+  .tri[data-st="some"]::after { content: "−"; }
 
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); }
   .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .82rem; color: var(--muted); margin-bottom: 10px; }
@@ -143,6 +159,8 @@
   .row .num { font-weight: 700; color: var(--muted); }
   .row .ans { font-weight: 700; color: var(--red); cursor: pointer; }
   .row .ans .rd { color: var(--muted); font-weight: 400; font-size: .82rem; margin-left: 6px; }
+  .row.nonum { grid-template-columns: 1fr; }
+  .row.nonum .sent { grid-column: 1; }
   .row .sent { grid-column: 2; font-size: .88rem; color: var(--muted); }
   .row .badge { font-size: .7rem; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: var(--ng-weak); color: var(--ng); font-weight: 600; vertical-align: 2px; }
   .redsheet .row .ans:not(.open) { color: transparent; background: var(--red); border-radius: 4px; opacity: .85; }
@@ -155,8 +173,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>社会 語句補充 単語帳</h1>
-    <p>公民 第4章・歴史 第8章 のスライドの ①② の語句</p>
+    <h1>テスト対策 語句補充 単語帳</h1>
+    <p>社会（公民 第4章・歴史 第8章）／保健体育（バレーボール・アルティメット）</p>
   </header>
 
   <div class="tabs" role="tablist">
@@ -169,12 +187,12 @@
   <details class="settings" id="settings">
     <summary><span>出題範囲・設定</span><span class="count" id="poolCount"></span></summary>
     <div class="settings-body">
-      <div class="group-label">単元 <span><button data-all="1">すべて</button><button data-all="0">解除</button></span></div>
+      <div class="group-label">教科 ＞ 科目 ＞ 項目 <span><button data-all="1">すべて</button><button data-all="0">解除</button></span></div>
       <div id="lessonChips"></div>
       <div class="group-label">出題する語句</div>
       <div class="chips" id="kindChips">
-        <span class="chip" data-kind="num" aria-pressed="true">①②…の語句</span>
-        <span class="chip" data-kind="key" aria-pressed="false">番号なしの赤字語句</span>
+        <span class="chip" data-kind="num" aria-pressed="true">基本の語句（①②… など）</span>
+        <span class="chip" data-kind="key" aria-pressed="false">追加の語句（番号なしの赤字）</span>
       </div>
       <div class="group-label">オプション</div>
       <div class="chips">
@@ -193,7 +211,7 @@
 </div>
 
 <!-- data.js を更新したら v= の数字も上げる（古い data.js がキャッシュから読まれるのを防ぐ） -->
-<script src="data.js?v=5"></script>
+<script src="data.js?v=6"></script>
 <script>
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
@@ -225,6 +243,7 @@
   const saveSettings = () => store.set("koumin-settings", {
     mode: state.mode, lessons: [...state.lessons], known: LESSONS.map(l => l.id), kinds: [...state.kinds],
     shuffle: state.shuffle, weak: state.weak, redsheet: state.redsheet,
+    open: [...openSet],
   });
   const isWeak = c => { const s = stats[c.id]; return !!s && (s.last === 0 || s.ng > s.ok); };
   const record = (c, ok) => {
@@ -254,11 +273,13 @@
     return out;
   };
 
+  // 読みが答えと同じ（カタカナ語など）なら出さない
+  const rd = c => norm(c.r) === norm(c.a) ? "" : c.r;
   const sentence = (c, shown) => {
     const blank = `<span class="blank${shown ? " shown" : ""}">${shown ? esc(c.a) : esc(c.k === "num" ? c.n : "　")}</span>`;
     return esc(c.q).replace("{}", blank);
   };
-  const code = id => lessonOf[id].pre + id;
+  const code = id => lessonOf[id].code || lessonOf[id].pre + id;
   const metaHtml = (c, i, total) => {
     const l = lessonOf[c.l];
     const kindTag = c.k === "key" ? `<span class="tag key">赤字語句</span>` : c.k === "fig" ? `<span class="tag key">図（補足）</span>` : "";
@@ -267,18 +288,34 @@
   };
 
   // ---- 設定UI
+  // 教科（cat）＞ 科目（subj）＞ 項目（lesson）のツリー。開閉状態も保存する
   const lessonChips = $("#lessonChips");
-  const subjects = [...new Set(LESSONS.map(l => l.subj))];
-  lessonChips.innerHTML = subjects.map(s => `
-    <div class="subj-head">${esc(s)}<span><button data-subj="${esc(s)}" data-on="1">すべて</button><button data-subj="${esc(s)}" data-on="0">解除</button></span></div>
-    <div class="chips">${LESSONS.filter(l => l.subj === s).map(l =>
-      `<span class="chip" data-lesson="${l.id}" title="${esc(l.title)}">${esc(code(l.id))}<small>${esc(l.title)}</small></span>`
-    ).join("")}</div>`).join("");
+  const uniq = a => [...new Set(a)];
+  const idsOf = (key, val) => LESSONS.filter(l => l[key] === val).map(l => l.id);
+  const openSet = new Set(saved.open || uniq(LESSONS.map(l => "cat:" + l.cat)));
+  const node = (kind, val, label, inner) => `
+    <details class="tree ${kind}" data-node="${kind}:${esc(val)}" ${openSet.has(`${kind}:${val}`) ? "open" : ""}>
+      <summary><button class="tri" data-${kind}="${esc(val)}" aria-label="${esc(label)}をまとめて選ぶ"></button>${esc(label)}<span class="cnt"></span></summary>
+      ${inner}
+    </details>`;
+  lessonChips.innerHTML = uniq(LESSONS.map(l => l.cat)).map(cat =>
+    node("cat", cat, cat, uniq(LESSONS.filter(l => l.cat === cat).map(l => l.subj)).map(subj =>
+      node("subj", subj, subj, `<div class="chips">${LESSONS.filter(l => l.subj === subj).map(l =>
+        `<span class="chip" data-lesson="${l.id}" title="${esc(l.sub || l.title)}">${l.code ? esc(l.title) : `${esc(code(l.id))}<small>${esc(l.title)}</small>`}</span>`
+      ).join("")}</div>`)).join(""))).join("");
   const syncSettingsUI = () => {
     lessonChips.querySelectorAll(".chip").forEach(ch => {
       ch.setAttribute("aria-pressed", state.lessons.has(ch.dataset.lesson));
       // 今の「出題する語句」の設定では1語も出ない単元はうすく表示
       ch.classList.toggle("none", !CARDS.some(c => c.l === ch.dataset.lesson && state.kinds.has(c.k)));
+    });
+    lessonChips.querySelectorAll(".tri").forEach(b => {
+      const [key, val] = b.dataset.cat !== undefined ? ["cat", b.dataset.cat] : ["subj", b.dataset.subj];
+      const ids = idsOf(key, val), on = ids.filter(id => state.lessons.has(id)).length;
+      b.dataset.st = on === ids.length ? "all" : on ? "some" : "none";
+      b.setAttribute("aria-pressed", on === ids.length ? "true" : on ? "mixed" : "false");
+      const words = CARDS.filter(c => ids.includes(c.l) && state.lessons.has(c.l) && state.kinds.has(c.k)).length;
+      b.parentElement.querySelector(".cnt").textContent = `${on}/${ids.length} 項目・${words} 語`;
     });
     $("#kindChips").querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", state.kinds.has(ch.dataset.kind)));
     $("#optShuffle").setAttribute("aria-pressed", state.shuffle);
@@ -288,9 +325,12 @@
   };
   const changed = () => { saveSettings(); syncSettingsUI(); start(); };
   lessonChips.addEventListener("click", e => {
-    const sb = e.target.closest("[data-subj]");
-    if (sb) {
-      LESSONS.filter(l => l.subj === sb.dataset.subj).forEach(l => sb.dataset.on === "1" ? state.lessons.add(l.id) : state.lessons.delete(l.id));
+    const tri = e.target.closest(".tri");
+    if (tri) {
+      e.preventDefault(); // summary の開閉はさせない
+      const ids = tri.dataset.cat !== undefined ? idsOf("cat", tri.dataset.cat) : idsOf("subj", tri.dataset.subj);
+      const turnOn = tri.dataset.st !== "all";
+      ids.forEach(id => turnOn ? state.lessons.add(id) : state.lessons.delete(id));
       return changed();
     }
     const ch = e.target.closest(".chip"); if (!ch) return;
@@ -298,6 +338,11 @@
     state.lessons.has(id) ? state.lessons.delete(id) : state.lessons.add(id);
     changed();
   });
+  lessonChips.addEventListener("toggle", e => {
+    const d = e.target; if (!d.dataset || !d.dataset.node) return;
+    d.open ? openSet.add(d.dataset.node) : openSet.delete(d.dataset.node);
+    saveSettings();
+  }, true);
   document.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", e => {
     e.preventDefault();
     state.lessons = new Set(b.dataset.all === "1" ? LESSONS.map(l => l.id) : []);
@@ -340,7 +385,7 @@
       ${metaHtml(c, s.i, s.deck.length)}
       <div class="flip-area" id="flip">
         <div class="question">${sentence(c, s.shown)}</div>
-        <div class="reading">${s.shown ? esc(c.r) : ""}</div>
+        <div class="reading">${s.shown ? esc(rd(c)) : ""}</div>
         ${c.note && s.shown ? `<div class="note">※${esc(c.note)}</div>` : ""}
       </div>
       ${s.shown
@@ -389,13 +434,13 @@
     main.innerHTML = `<div class="panel">
       ${metaHtml(c, s.i, s.deck.length)}
       <div class="question">${sentence(c, done)}</div>
-      <div class="reading">${done ? esc(c.r) : ""}</div>
+      <div class="reading">${done ? esc(rd(c)) : ""}</div>
       <div class="choices">
         ${opts.map((o, k) => `<button class="choice ${cls(o)}" data-k="${k}" ${done ? "disabled" : ""}>${esc(o)}<kbd>${k + 1}</kbd></button>`).join("")}
       </div>
       ${done ? `
         <div class="verdict ${p === c.a ? "ok" : "ng"}">${p === c.a ? "○ 正解！" : "× 不正解"}
-          <span class="correct">${esc(c.a)}（${esc(c.r)}）</span></div>
+          <span class="correct">${esc(c.a)}${rd(c) ? `（${esc(rd(c))}）` : ""}</span></div>
         ${c.note ? `<div class="note">※${esc(c.note)}</div>` : ""}
         <div class="actions"><button class="btn primary" id="next">次へ<kbd>Enter</kbd></button></div>` : ""}
     </div>`;
@@ -429,12 +474,12 @@
       ${metaHtml(c, s.i, s.deck.length)}
       <div class="question">${sentence(c, j !== null)}</div>
       <form class="answer-input" id="form" autocomplete="off">
-        <input id="ans" placeholder="${c.k === "num" ? esc(c.n) + " に入る語句" : "空欄に入る語句"}（ひらがなでもOK）" value="${esc(s.typed)}" ${j !== null ? "readonly" : ""} enterkeyhint="done">
+        <input id="ans" placeholder="${c.k === "num" && c.n ? esc(c.n) + " に入る語句" : "空欄に入る語句"}（ひらがなでもOK）" value="${esc(s.typed)}" ${j !== null ? "readonly" : ""} enterkeyhint="done">
         ${j === null ? `<button class="btn primary small" type="submit">判定</button>` : ""}
       </form>
       ${j === null ? `<div class="actions"><button class="btn small" id="skip" style="margin-left:auto">わからない</button></div>` : `
         <div class="verdict ${j ? "ok" : "ng"}">${j ? "○ 正解！" : "× 不正解"}
-          <span class="correct">${esc(c.a)}（${esc(c.r)}）</span></div>
+          <span class="correct">${esc(c.a)}${rd(c) ? `（${esc(rd(c))}）` : ""}</span></div>
         ${c.note ? `<div class="note">※${esc(c.note)}</div>` : ""}
         <div class="actions">
           ${j ? "" : `<button class="btn small" id="override">今のは正解にする</button>`}
@@ -474,7 +519,7 @@
     main.innerHTML = `<div class="panel result">
       <div>おつかれさま！</div>
       <div class="big">${ok} / ${s.results.length}</div>
-      ${wrong.length ? `<p>まだの語句</p><ul>${wrong.map(c => `<li><b>${esc(c.a)}</b>（${esc(code(c.l))} ${esc(c.n)}）</li>`).join("")}</ul>` : `<p>全部できました 🎉</p>`}
+      ${wrong.length ? `<p>まだの語句</p><ul>${wrong.map(c => `<li><b>${esc(c.a)}</b>（${esc(code(c.l))} ${esc(c.n || lessonOf[c.l].title)}）</li>`).join("")}</ul>` : `<p>全部できました 🎉</p>`}
       <div class="actions">
         ${wrong.length ? `<button class="btn ng" id="again">まだの語句だけもう一度</button>` : ""}
         <button class="btn primary" id="restart">最初からもう一度</button>
@@ -493,9 +538,9 @@
       <section class="lesson-block">
         <h2>${esc(code(l.id))} ${esc(l.title)}<span>${esc(l.sub)}</span></h2>
         ${cards.filter(c => c.l === l.id).map(c => `
-          <div class="row">
-            <div class="num">${esc(c.n)}</div>
-            <div><span class="ans" data-i="${c.i}">${esc(c.a)}<span class="rd">${esc(c.r)}</span></span>${isWeak(c) ? `<span class="badge">苦手</span>` : ""}</div>
+          <div class="row${c.n ? "" : " nonum"}">
+            ${c.n ? `<div class="num">${esc(c.n)}</div>` : ""}
+            <div><span class="ans" data-i="${c.i}">${esc(c.a)}<span class="rd">${esc(rd(c))}</span></span>${isWeak(c) ? `<span class="badge">苦手</span>` : ""}</div>
             <div class="sent">${esc(c.q).replace("{}", "（　　）")}</div>
           </div>`).join("")}
       </section>`).join("");
