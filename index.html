@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>テスト対策 語句補充 単語帳</title>
-<meta name="description" content="社会（公民・歴史）・保健体育（バレーボール・アルティメット）・国語（百人一首）の語句補充を練習する単語帳">
+<meta name="description" content="社会（公民・歴史）・保健体育（バレーボール・アルティメット）・国語（百人一首・漢詩）の語句補充を練習する単語帳">
 <style>
   :root {
     --bg: #f6f5f1;
@@ -106,6 +106,7 @@
     border-bottom: 2px solid var(--text); font-weight: 700;
   }
   .blank.shown { color: var(--red); border-bottom-color: var(--red); }
+  sub.kt { font-size: .6em; vertical-align: -.2em; margin: 0 .05em; font-weight: 600; }
   .reading { color: var(--muted); font-size: .9rem; margin-top: 8px; min-height: 1.6em; }
   .note { font-size: .8rem; color: var(--muted); margin-top: 4px; }
 
@@ -195,7 +196,7 @@
 <div class="wrap">
   <header>
     <h1>テスト対策 語句補充 単語帳</h1>
-    <p>社会（公民 第4章・歴史 第8章）／保健体育（保健 6章・バレーボール・アルティメット）／国語（百人一首 87〜98）</p>
+    <p>社会（公民 第4章・歴史 第8章）／保健体育（保健 6章・バレーボール・アルティメット）／国語（百人一首 87〜98・漢詩）</p>
   </header>
 
   <div class="tabs" role="tablist">
@@ -233,12 +234,14 @@
 </div>
 
 <!-- data.js を更新したら v= の数字も上げる（古い data.js がキャッシュから読まれるのを防ぐ） -->
-<script src="data.js?v=9"></script>
+<script src="data.js?v=10"></script>
 <script>
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  CARDS.forEach((c, i) => { c.id = `${c.l}|${c.n}|${c.a}`; c.i = i; c.k = c.k || "num"; });
+  // 答えの表示用：訓点 [レ][一][二][上][下] を小さく下につける
+  const fmt = s => esc(s).replace(/\[(レ|一|二|三|上|下)\]/g, '<sub class="kt">$1</sub>');
+  CARDS.forEach((c, i) => { c.id = `${c.l}|${c.n}|${c.a}${c.d ? "|" + c.d : ""}`; c.i = i; c.k = c.k || "num"; });
   const lessonOf = Object.fromEntries(LESSONS.map(l => [l.id, l]));
 
   // ---- 保存（使えない環境でも動くように）
@@ -274,7 +277,9 @@
     stats[c.id] = s; store.set("koumin-stats", stats);
   };
 
-  const pool = () => CARDS.filter(c => state.lessons.has(c.l) && state.kinds.has(c.k) && (!state.weak || isWeak(c)));
+  // 入力モードでは、書き下し文・現代語訳・訓点のように打ちにくいもの（noInput）は出さない
+  const pool = () => CARDS.filter(c => state.lessons.has(c.l) && state.kinds.has(c.k) && (!state.weak || isWeak(c))
+    && !(state.mode === "input" && lessonOf[c.l].noInput));
   const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const makeDeck = (cards = pool()) => state.shuffle ? shuffled(cards) : cards.slice();
 
@@ -298,7 +303,7 @@
   // 読みが答えと同じ（カタカナ語など）なら出さない
   const rd = c => norm(c.r) === norm(c.a) ? "" : c.r;
   const sentence = (c, shown) => {
-    const blank = `<span class="blank${shown ? " shown" : ""}">${shown ? esc(c.a) : esc(c.k === "num" ? c.n : "　")}</span>`;
+    const blank = `<span class="blank${shown ? " shown" : ""}">${shown ? fmt(c.a) : esc(c.k === "num" ? c.n : "　")}</span>`;
     return esc(c.q).replace("{}", blank);
   };
   const code = id => lessonOf[id].code || lessonOf[id].pre + id;
@@ -390,7 +395,7 @@
     if (keyHandler && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey) keyHandler(e);
   });
 
-  const emptyHtml = () => `<div class="panel empty">出題する語句がありません。<br>「出題範囲・設定」で単元を選んでください。${state.weak ? "<br>（「苦手だけ」がオンになっています）" : ""}</div>`;
+  const emptyHtml = () => `<div class="panel empty">出題する語句がありません。<br>「出題範囲・設定」で単元を選んでください。${state.weak ? "<br>（「苦手だけ」がオンになっています）" : ""}${state.mode === "input" && LESSONS.some(l => l.noInput && state.lessons.has(l.id)) ? "<br>（書き下し文・現代語訳・訓点は入力モードでは出ません。カード・二択・マッチングで練習してください）" : ""}</div>`;
 
   // ---- カードモード
   function startCard(cards) {
@@ -458,11 +463,11 @@
       <div class="question">${sentence(c, done)}</div>
       <div class="reading">${done ? esc(rd(c)) : ""}</div>
       <div class="choices">
-        ${opts.map((o, k) => `<button class="choice ${cls(o)}" data-k="${k}" ${done ? "disabled" : ""}>${esc(o)}<kbd>${k + 1}</kbd></button>`).join("")}
+        ${opts.map((o, k) => `<button class="choice ${cls(o)}" data-k="${k}" ${done ? "disabled" : ""}>${fmt(o)}<kbd>${k + 1}</kbd></button>`).join("")}
       </div>
       ${done ? `
         <div class="verdict ${p === c.a ? "ok" : "ng"}">${p === c.a ? "○ 正解！" : "× 不正解"}
-          <span class="correct">${esc(c.a)}${rd(c) ? `（${esc(rd(c))}）` : ""}</span></div>
+          <span class="correct">${fmt(c.a)}${rd(c) ? `（${esc(rd(c))}）` : ""}</span></div>
         ${c.note ? `<div class="note">※${esc(c.note)}</div>` : ""}
         <div class="actions"><button class="btn primary" id="next">次へ<kbd>Enter</kbd></button></div>` : ""}
     </div>`;
@@ -524,7 +529,7 @@
       ${finished ? `
         <div class="verdict ${okCount === R.items.length ? "ok" : "ng"}">${okCount} / ${R.items.length} 問 一発正解${okCount === R.items.length ? "！" : "（赤い問題はまちがえたもの）"}</div>
         <div class="actions"><button class="btn primary" id="next">次の組へ<kbd>Enter</kbd></button></div>` : `
-        <div class="mo">${R.opts.map((o, k) => `<button class="mo-item ${s.flash === k ? "wrong" : ""} ${used(o) ? "used" : ""}" data-k="${k}" ${used(o) ? "disabled" : ""}>${esc(o)}<kbd>${k + 1}</kbd></button>`).join("")}</div>`}
+        <div class="mo">${R.opts.map((o, k) => `<button class="mo-item ${s.flash === k ? "wrong" : ""} ${used(o) ? "used" : ""}" data-k="${k}" ${used(o) ? "disabled" : ""}>${fmt(o)}<kbd>${k + 1}</kbd></button>`).join("")}</div>`}
     </div>`;
     const pick = k => {
       const o = R.opts[k], c = R.items[s.sel];
@@ -578,7 +583,7 @@
       </form>
       ${j === null ? `<div class="actions"><button class="btn small" id="skip" style="margin-left:auto">わからない</button></div>` : `
         <div class="verdict ${j ? "ok" : "ng"}">${j ? "○ 正解！" : "× 不正解"}
-          <span class="correct">${esc(c.a)}${rd(c) ? `（${esc(rd(c))}）` : ""}</span></div>
+          <span class="correct">${fmt(c.a)}${rd(c) ? `（${esc(rd(c))}）` : ""}</span></div>
         ${c.note ? `<div class="note">※${esc(c.note)}</div>` : ""}
         <div class="actions">
           ${j ? "" : `<button class="btn small" id="override">今のは正解にする</button>`}
@@ -618,7 +623,7 @@
     main.innerHTML = `<div class="panel result">
       <div>おつかれさま！</div>
       <div class="big">${ok} / ${s.results.length}</div>
-      ${wrong.length ? `<p>まだの語句</p><ul>${wrong.map(c => `<li><b>${esc(c.a)}</b>（${esc(code(c.l))} ${esc(c.n || lessonOf[c.l].title)}）</li>`).join("")}</ul>` : `<p>全部できました 🎉</p>`}
+      ${wrong.length ? `<p>まだの語句</p><ul>${wrong.map(c => `<li><b>${fmt(c.a)}</b>（${esc(code(c.l))} ${esc(c.n || lessonOf[c.l].title)}）</li>`).join("")}</ul>` : `<p>全部できました 🎉</p>`}
       <div class="actions">
         ${wrong.length ? `<button class="btn ng" id="again">まだの語句だけもう一度</button>` : ""}
         <button class="btn primary" id="restart">最初からもう一度</button>
@@ -639,7 +644,7 @@
         ${cards.filter(c => c.l === l.id).map(c => `
           <div class="row${c.n ? "" : " nonum"}">
             ${c.n ? `<div class="num">${esc(c.n)}</div>` : ""}
-            <div><span class="ans" data-i="${c.i}">${esc(c.a)}<span class="rd">${esc(rd(c))}</span></span>${isWeak(c) ? `<span class="badge">苦手</span>` : ""}</div>
+            <div><span class="ans" data-i="${c.i}">${fmt(c.a)}<span class="rd">${esc(rd(c))}</span></span>${isWeak(c) ? `<span class="badge">苦手</span>` : ""}</div>
             <div class="sent">${esc(c.q).replace("{}", "（　　）")}</div>
           </div>`).join("")}
       </section>`).join("");
