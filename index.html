@@ -84,7 +84,7 @@
   .tree.subj { margin-left: 1.3em; }
   .tree.subj > summary { font-weight: 600; font-size: .92rem; }
   .tree .chips { margin: 0 0 10px 2.6em; }
-  .tree .cnt { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .8rem; }
+  .tree .cnt { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .8rem; white-space: nowrap; }
   .tri {
     width: 1.25em; height: 1.25em; flex: 0 0 auto; border: 1.5px solid var(--border); border-radius: 5px; background: var(--surface);
     padding: 0; cursor: pointer; display: inline-grid; place-items: center; font-size: .8rem; line-height: 1; color: #fff; font-weight: 700;
@@ -195,7 +195,7 @@
 <div class="wrap">
   <header>
     <h1>テスト対策 語句補充 単語帳</h1>
-    <p>社会（公民 第4章・歴史 第8章）／保健体育（バレーボール・アルティメット）／国語（百人一首 87〜98）</p>
+    <p>社会（公民 第4章・歴史 第8章）／保健体育（保健 6章・バレーボール・アルティメット）／国語（百人一首 87〜98）</p>
   </header>
 
   <div class="tabs" role="tablist">
@@ -214,7 +214,7 @@
       <div class="group-label">出題する語句</div>
       <div class="chips" id="kindChips">
         <span class="chip" data-kind="num" aria-pressed="true">基本の語句（①②… など）</span>
-        <span class="chip" data-kind="key" aria-pressed="false">追加の語句（番号なしの赤字）</span>
+        <span class="chip" data-kind="key" aria-pressed="false">追加の語句（赤字・補足の数字など）</span>
       </div>
       <div class="group-label">オプション</div>
       <div class="chips">
@@ -233,7 +233,7 @@
 </div>
 
 <!-- data.js を更新したら v= の数字も上げる（古い data.js がキャッシュから読まれるのを防ぐ） -->
-<script src="data.js?v=8"></script>
+<script src="data.js?v=9"></script>
 <script>
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
